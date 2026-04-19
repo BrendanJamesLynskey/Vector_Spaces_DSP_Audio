@@ -1,0 +1,1034 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vector Spaces — DSP for Sound, Audio &amp; Music</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&family=Playfair+Display:wght@700;900&display=swap');
+:root { --bg:#0f0f13; --surface:#1a1a24; --border:#2a2a3a; --text:#e0e0e8; --muted:#8888a0; --teal:#64ffda; --amber:#d4a053; --rose:#ff6b9d; --blue:#60a5fa; --purple:#a78bfa; --green:#34d399; --teal-dim:rgba(100,255,218,0.12); --amber-dim:rgba(212,160,83,0.12); --rose-dim:rgba(255,107,157,0.12); }
+*, *::before, *::after { box-sizing:border-box; margin:0; padding:0; }
+body { font-family:'DM Sans',sans-serif; background:var(--bg); color:var(--text); min-height:100vh; overflow-x:hidden; }
+header { text-align:center; padding:24px 20px 16px; border-bottom:1px solid var(--border); background:linear-gradient(180deg,#14141c 0%,var(--bg) 100%); }
+header h1 { font-family:'Playfair Display',serif; font-size:2rem; font-weight:900; background:linear-gradient(135deg,var(--teal),var(--blue),var(--purple)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; letter-spacing:-0.5px; }
+header p { color:var(--muted); margin-top:6px; font-size:0.92rem; }
+.tabs { display:flex; gap:4px; padding:12px 20px 0; max-width:1500px; margin:0 auto; border-bottom:1px solid var(--border); overflow-x:auto; }
+.tab-btn { padding:10px 14px; border:1px solid var(--border); border-bottom:none; border-radius:8px 8px 0 0; background:transparent; color:var(--muted); font-size:0.82rem; font-weight:500; cursor:pointer; transition:all 0.2s; white-space:nowrap; }
+.tab-btn:hover { color:var(--text); border-color:var(--teal); }
+.tab-btn.active { background:var(--surface); color:var(--teal); border-color:var(--teal); border-bottom-color:var(--surface); }
+.tab-content { display:none; max-width:1500px; margin:0 auto; padding:16px; }
+.tab-content.active { display:grid; grid-template-columns:290px 1fr 300px; gap:16px; min-height:calc(100vh - 155px); }
+@media (max-width:1100px) { .tab-content.active { grid-template-columns:1fr; } }
+.card { background:var(--surface); border:1px solid var(--border); border-radius:12px; padding:14px; }
+.card + .card { margin-top:12px; }
+.card h2 { font-family:'Playfair Display',serif; font-size:1.1rem; margin-bottom:8px; font-weight:700; }
+.card h3 { font-size:0.74rem; text-transform:uppercase; letter-spacing:1.2px; color:var(--muted); margin-bottom:10px; font-weight:600; }
+.panel { display:flex; flex-direction:column; gap:12px; overflow-y:auto; }
+canvas.viewer { width:100%; border-radius:10px; background:#0a0a0f; cursor:crosshair; display:block; }
+.center-panel { display:flex; flex-direction:column; }
+.center-panel .card { display:flex; flex-direction:column; flex:1; }
+.concept-box { background:rgba(100,255,218,0.05); border-left:3px solid var(--teal); border-radius:0 8px 8px 0; padding:10px 12px; font-size:0.82rem; line-height:1.6; }
+.insight-callout { background:rgba(212,160,83,0.08); border-left:3px solid var(--amber); border-radius:0 8px 8px 0; padding:9px 12px; font-size:0.78rem; line-height:1.55; }
+.formula-line { font-family:'JetBrains Mono',monospace; font-size:0.82rem; color:var(--teal); background:rgba(0,0,0,0.28); border:1px solid var(--border); border-radius:6px; padding:8px 10px; line-height:1.7; text-align:center; }
+.slider-row { display:flex; align-items:center; gap:8px; margin-bottom:6px; }
+.slider-row label { font-size:0.76rem; color:var(--muted); min-width:80px; font-family:'JetBrains Mono',monospace; }
+.slider-row input[type=range] { flex:1; accent-color:var(--teal); height:4px; cursor:pointer; }
+.slider-row .val { font-family:'JetBrains Mono',monospace; font-size:0.72rem; color:var(--teal); min-width:40px; text-align:right; }
+.info-grid { display:grid; grid-template-columns:1fr 1fr; gap:7px; }
+.info-item { background:rgba(255,255,255,0.03); border:1px solid var(--border); border-radius:8px; padding:8px; }
+.info-item .label { font-size:0.62rem; text-transform:uppercase; letter-spacing:0.8px; color:var(--muted); margin-bottom:3px; }
+.info-item .value { font-family:'JetBrains Mono',monospace; font-size:0.82rem; color:var(--teal); }
+.info-item.wide { grid-column:1/-1; }
+.info-item.rose .value { color:var(--rose); }
+.info-item.amber .value { color:var(--amber); }
+.info-item.blue .value { color:var(--blue); }
+.info-item.purple .value { color:var(--purple); }
+.toggle-row { display:flex; align-items:center; gap:9px; font-size:0.8rem; color:var(--muted); }
+.toggle-row input[type=checkbox] { accent-color:var(--teal); width:15px; height:15px; cursor:pointer; }
+.preset-grid { display:grid; grid-template-columns:1fr 1fr; gap:5px; }
+.preset-btn { padding:7px 5px; border:1px solid var(--border); border-radius:6px; background:transparent; color:var(--text); font-size:0.76rem; cursor:pointer; transition:all 0.2s; text-align:center; }
+.preset-btn:hover { border-color:var(--teal); background:var(--teal-dim); }
+.preset-btn.active { border-color:var(--teal); background:var(--teal-dim); color:var(--teal); }
+.section-divider { border:none; border-top:1px solid var(--border); margin:6px 0; }
+.action-btn { padding:9px 14px; border:1px solid var(--teal); border-radius:8px; background:var(--teal-dim); color:var(--teal); font-weight:600; cursor:pointer; width:100%; transition:all 0.2s; text-align:center; }
+.action-btn:hover { background:rgba(100,255,218,0.22); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Vector Spaces in DSP — Sound, Audio &amp; Music</h1>
+  <p>Every audio transform is a change of basis. Explore Fourier, cosine, wavelets, mel, SVD, PCA, NMF, ICA, matching pursuit, and CQT.</p>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('signal', event)">1 · Signal as Vector</button>
+  <button class="tab-btn" onclick="switchTab('dft', event)">2 · DFT</button>
+  <button class="tab-btn" onclick="switchTab('dct', event)">3 · DCT / MDCT</button>
+  <button class="tab-btn" onclick="switchTab('stft', event)">4 · STFT</button>
+  <button class="tab-btn" onclick="switchTab('wavelet', event)">5 · Wavelets</button>
+  <button class="tab-btn" onclick="switchTab('mel', event)">6 · Mel / MFCC</button>
+  <button class="tab-btn" onclick="switchTab('svd', event)">7 · SVD Denoise</button>
+  <button class="tab-btn" onclick="switchTab('pca', event)">8 · PCA / KL</button>
+  <button class="tab-btn" onclick="switchTab('nmf', event)">9 · NMF</button>
+  <button class="tab-btn" onclick="switchTab('ica', event)">10 · ICA</button>
+  <button class="tab-btn" onclick="switchTab('mp', event)">11 · Matching Pursuit</button>
+  <button class="tab-btn" onclick="switchTab('cqt', event)">12 · CQT</button>
+</div>
+
+<!-- TAB 1: SIGNAL AS VECTOR -->
+<div id="tab-signal" class="tab-content active">
+  <div class="panel">
+    <div class="card"><h2>A sound is a vector</h2>
+      <div class="concept-box">One second of 44.1 kHz audio is a point in <strong style="color:var(--teal)">ℝ⁴⁴¹⁰⁰</strong>. Adding two sounds is vector addition; amplifying is scalar multiplication. Every familiar audio operation is a linear algebra operation in a particular basis.</div>
+      <div class="formula-line" style="margin-top:10px;">x = Σ cₖ bₖ    (basis expansion)</div>
+    </div>
+    <div class="card"><h3>Mix two tones</h3>
+      <div class="slider-row"><label>f₁ (Hz)</label><input type="range" id="sg-f1" min="50" max="800" value="220" oninput="drawSignal()"><span class="val" id="sg-f1-v">220</span></div>
+      <div class="slider-row"><label>amp₁</label><input type="range" id="sg-a1" min="0" max="100" value="80" oninput="drawSignal()"><span class="val" id="sg-a1-v">0.80</span></div>
+      <div class="slider-row"><label>f₂ (Hz)</label><input type="range" id="sg-f2" min="50" max="800" value="330" oninput="drawSignal()"><span class="val" id="sg-f2-v">330</span></div>
+      <div class="slider-row"><label>amp₂</label><input type="range" id="sg-a2" min="0" max="100" value="50" oninput="drawSignal()"><span class="val" id="sg-a2-v">0.50</span></div>
+      <hr class="section-divider">
+      <button class="action-btn" onclick="playSignal()">▶ Play the sum</button>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-signal" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Observations</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">‖x‖₂ (RMS × √N)</div><div class="value" id="sg-rms">—</div></div>
+        <div class="info-item amber wide"><div class="label">beat freq |f₁ − f₂|</div><div class="value" id="sg-beat">—</div></div>
+      </div>
+    </div>
+    <div class="card"><div class="insight-callout">Two near-unison tones produce <em>beating</em> — the vector sum of two close sinusoids has a slowly varying envelope. This is pure vector-space geometry.</div></div>
+  </div>
+</div>
+
+<!-- TAB 2: DFT -->
+<div id="tab-dft" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Discrete Fourier transform</h2>
+      <div class="concept-box">The <strong style="color:var(--teal)">DFT</strong> is a unitary change of basis on ℂᴺ. Its basis vectors are complex exponentials {eⱼ}ₖ = e^(2πi jk/N).</div>
+      <div class="formula-line" style="margin-top:10px;">X[k] = Σⱼ x[j] · e^(−2πi jk/N)</div>
+    </div>
+    <div class="card"><h3>Build x from harmonics</h3>
+      <div class="slider-row"><label>f₁</label><input type="range" id="df-f1" min="1" max="20" value="3" oninput="drawDFT()"><span class="val" id="df-f1-v">3</span></div>
+      <div class="slider-row"><label>f₂</label><input type="range" id="df-f2" min="1" max="20" value="7" oninput="drawDFT()"><span class="val" id="df-f2-v">7</span></div>
+      <div class="slider-row"><label>f₃</label><input type="range" id="df-f3" min="1" max="20" value="12" oninput="drawDFT()"><span class="val" id="df-f3-v">12</span></div>
+      <div class="slider-row"><label>a₁</label><input type="range" id="df-a1" min="0" max="100" value="80" oninput="drawDFT()"><span class="val" id="df-a1-v">0.80</span></div>
+      <div class="slider-row"><label>a₂</label><input type="range" id="df-a2" min="0" max="100" value="50" oninput="drawDFT()"><span class="val" id="df-a2-v">0.50</span></div>
+      <div class="slider-row"><label>a₃</label><input type="range" id="df-a3" min="0" max="100" value="30" oninput="drawDFT()"><span class="val" id="df-a3-v">0.30</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-dft" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><div class="insight-callout">The top plot is <em>x</em> in the time basis. The bottom plot is <em>X</em> in the Fourier basis. Parseval guarantees ‖x‖₂ = ‖X‖₂ / √N — energy is preserved.</div></div>
+    <div class="card"><h3>Why it works for audio</h3>
+      <div class="concept-box">Pure tones are eigenvectors of LTI systems. Linear filters act diagonally in the Fourier basis — multiplication instead of convolution — which is why EQ, reverb tails and phase-vocoding all live in the frequency domain.</div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 3: DCT / MDCT -->
+<div id="tab-dct" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>DCT &amp; MDCT</h2>
+      <div class="concept-box">The <strong style="color:var(--teal)">DCT</strong> is the real cosine cousin of the DFT — its basis vectors cos((k + ½)(n + ½)π/N) form an orthonormal basis of ℝᴺ that concentrates the energy of "smooth" signals into a few low-frequency coefficients. The <strong style="color:var(--amber)">MDCT</strong> is an overlap-50%, perfect-reconstruction variant — the workhorse of MP3, AAC, Opus, and Vorbis.</div>
+      <div class="formula-line" style="margin-top:10px;">X[k] = Σₙ x[n] cos((n+½)(k+½)π/N)</div>
+    </div>
+    <div class="card"><h3>Signal &amp; thresholding</h3>
+      <div class="preset-grid" id="dct-presets"></div>
+      <hr class="section-divider">
+      <div class="slider-row"><label>keep %</label><input type="range" id="dc-keep" min="1" max="100" value="15" oninput="drawDCT()"><span class="val" id="dc-keep-v">15</span></div>
+      <div class="slider-row"><label>quant Q</label><input type="range" id="dc-q" min="1" max="60" value="6" oninput="drawDCT()"><span class="val" id="dc-q-v">6</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-dct" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Results</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">bits kept</div><div class="value" id="dc-bits">—</div></div>
+        <div class="info-item amber wide"><div class="label">reconstruction SNR</div><div class="value" id="dc-snr">—</div></div>
+      </div>
+    </div>
+    <div class="card"><div class="insight-callout">MP3 keeps only the perceptually significant DCT coefficients and quantises the rest coarsely. The vector-space view: <em>change basis, then throw away the tiny components</em>.</div></div>
+  </div>
+</div>
+
+<!-- TAB 4: STFT -->
+<div id="tab-stft" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Short-time Fourier transform</h2>
+      <div class="concept-box">The DFT basis cannot express "a trumpet note at 2 seconds." The <strong style="color:var(--teal)">STFT</strong> multiplies x by a window w, then takes the DFT — giving a basis of <em>time-localised</em> sinusoids (atoms).</div>
+      <div class="formula-line" style="margin-top:10px;">X[m, k] = Σₙ x[n] w[n − mH] e^(−2πi kn/N)</div>
+    </div>
+    <div class="card"><h3>Signal</h3>
+      <div class="preset-grid" id="stft-presets"></div>
+      <hr class="section-divider">
+      <div class="slider-row"><label>window</label><input type="range" id="st-w" min="16" max="256" value="64" oninput="drawSTFT()"><span class="val" id="st-w-v">64</span></div>
+      <div class="slider-row"><label>hop</label><input type="range" id="st-h" min="4" max="128" value="16" oninput="drawSTFT()"><span class="val" id="st-h-v">16</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-stft" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Time-frequency tiling</h3>
+      <div class="insight-callout">Small window → good time, bad frequency. Large window → good frequency, bad time. This is the <strong>Heisenberg uncertainty</strong> of signal analysis: Δt · Δf ≥ 1/4π.</div>
+    </div>
+    <div class="card"><h3>Frame theory</h3>
+      <div class="concept-box">If the hop is smaller than the window, the STFT atoms form a <em>frame</em> — more atoms than needed, not a basis, but still giving stable reconstruction.</div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 5: WAVELETS -->
+<div id="tab-wavelet" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Wavelets</h2>
+      <div class="concept-box">A <strong style="color:var(--teal)">wavelet</strong> basis {ψⱼ,ₖ} uses dilates and translates of one mother wavelet. High frequencies get short windows, low frequencies long — naturally matching how we hear.</div>
+      <div class="formula-line" style="margin-top:10px;">ψⱼ,ₖ(t) = 2^(j/2) ψ(2ʲ t − k)</div>
+    </div>
+    <div class="card"><h3>Signal &amp; depth</h3>
+      <div class="preset-grid" id="wv-presets"></div>
+      <hr class="section-divider">
+      <div class="slider-row"><label>levels</label><input type="range" id="wv-l" min="1" max="6" value="4" oninput="drawWavelet()"><span class="val" id="wv-l-v">4</span></div>
+      <div class="slider-row"><label>keep %</label><input type="range" id="wv-k" min="1" max="100" value="10" oninput="drawWavelet()"><span class="val" id="wv-k-v">10</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-wavelet" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Haar vs. Fourier</h3>
+      <div class="insight-callout">For transients (clicks, drums, attacks), wavelets give sparser representations than Fourier because a few large coefficients can localise both in time and scale. That's why wavelets appear in hybrid codecs and in many denoisers.</div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 6: MEL / MFCC -->
+<div id="tab-mel" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Mel scale &amp; MFCC</h2>
+      <div class="concept-box">The <strong style="color:var(--teal)">mel scale</strong> is a perceptual re-basing of frequency: equal spacing on the mel axis is equal pitch-difference to the ear. <strong style="color:var(--amber)">MFCCs</strong> are the DCT of the log-mel spectrum — the traditional front-end for speech and music classification.</div>
+      <div class="formula-line" style="margin-top:10px;">mel(f) = 2595 log₁₀(1 + f/700)</div>
+    </div>
+    <div class="card"><h3>Filter bank</h3>
+      <div class="slider-row"><label># filters</label><input type="range" id="mel-n" min="8" max="64" value="26" oninput="drawMel()"><span class="val" id="mel-n-v">26</span></div>
+      <div class="slider-row"><label>fmax (Hz)</label><input type="range" id="mel-fx" min="2000" max="16000" value="8000" oninput="drawMel()"><span class="val" id="mel-fx-v">8000</span></div>
+    </div>
+    <div class="card"><h3>MFCC signal</h3>
+      <div class="preset-grid" id="mel-presets"></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-mel" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><div class="insight-callout">Every modern speech/music classifier starts life with some variant of this pipeline: <strong>signal → STFT → mel-band energies → log → DCT → truncate → MFCC</strong>. Each step is a linear algebra operation followed by a fixed nonlinearity (log or power).</div></div>
+  </div>
+</div>
+
+<!-- TAB 7: SVD DENOISE -->
+<div id="tab-svd" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>SVD denoising</h2>
+      <div class="concept-box">Stack overlapping windows of a noisy signal into a <strong style="color:var(--teal)">Hankel matrix</strong>. For a sum of sinusoids, the matrix has low rank. Truncated SVD → clean signal; discarded singular values → noise.</div>
+      <div class="formula-line" style="margin-top:10px;">H = UΣVᵀ  →  Ĥ = Σᵢ₌₁ᵏ σᵢ uᵢ vᵢᵀ</div>
+    </div>
+    <div class="card"><h3>Parameters</h3>
+      <div class="slider-row"><label>noise σ</label><input type="range" id="sv-n" min="0" max="60" value="25" oninput="drawSVD()"><span class="val" id="sv-n-v">0.25</span></div>
+      <div class="slider-row"><label>rank k</label><input type="range" id="sv-k" min="1" max="16" value="2" oninput="drawSVD()"><span class="val" id="sv-k-v">2</span></div>
+      <div class="slider-row"><label># tones</label><input type="range" id="sv-t" min="1" max="4" value="2" oninput="drawSVD()"><span class="val" id="sv-t-v">2</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-svd" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Metrics</h3>
+      <div class="info-grid">
+        <div class="info-item teal wide"><div class="label">input SNR</div><div class="value" id="sv-snri">—</div></div>
+        <div class="info-item amber wide"><div class="label">output SNR</div><div class="value" id="sv-snro">—</div></div>
+        <div class="info-item rose wide"><div class="label">gain</div><div class="value" id="sv-gain">—</div></div>
+      </div>
+    </div>
+    <div class="card"><div class="insight-callout">Eckart-Young: the rank-k SVD truncation is the <em>optimal</em> rank-k approximation in Frobenius norm. Every other rank-k approximation is worse.</div></div>
+  </div>
+</div>
+
+<!-- TAB 8: PCA -->
+<div id="tab-pca" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>PCA / Karhunen-Loève</h2>
+      <div class="concept-box">Given many windows of speech, diagonalise the covariance matrix C = E[xxᵀ]. Its eigenvectors form the <strong style="color:var(--teal)">KL basis</strong> — the best basis for squared-error reconstruction of <em>this particular data</em>.</div>
+      <div class="formula-line" style="margin-top:10px;">C = UΛUᵀ,  x̂ = U_k U_kᵀ x</div>
+    </div>
+    <div class="card"><h3>Data family</h3>
+      <div class="preset-grid" id="pca-presets"></div>
+      <hr class="section-divider">
+      <div class="slider-row"><label>components</label><input type="range" id="pca-k" min="1" max="12" value="3" oninput="drawPCA()"><span class="val" id="pca-k-v">3</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-pca" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Variance</h3>
+      <div id="pca-bars" style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:var(--amber);line-height:1.8;"></div>
+    </div>
+    <div class="card"><div class="insight-callout">The first k PCs capture the most variance possible with k components. DFT is the <em>a priori</em> KL basis for stationary random signals.</div></div>
+  </div>
+</div>
+
+<!-- TAB 9: NMF -->
+<div id="tab-nmf" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Non-negative Matrix Factorisation</h2>
+      <div class="concept-box">Factor the spectrogram <strong>V ≈ WH</strong> with W, H ≥ 0. Columns of W are <em>spectral templates</em> (notes, phonemes, drum hits). Rows of H are their <em>activations in time</em>. Clean, interpretable, and the backbone of audio source separation.</div>
+      <div class="formula-line" style="margin-top:10px;">V ≈ W H  (all entries ≥ 0)</div>
+    </div>
+    <div class="card"><h3>Parameters</h3>
+      <div class="slider-row"><label>components</label><input type="range" id="nmf-k" min="2" max="6" value="3" oninput="drawNMF()"><span class="val" id="nmf-k-v">3</span></div>
+      <div class="slider-row"><label>iterations</label><input type="range" id="nmf-it" min="0" max="80" value="40" oninput="drawNMF()"><span class="val" id="nmf-it-v">40</span></div>
+      <button class="action-btn" onclick="nmfSeed(); drawNMF()">Re-seed</button>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-nmf" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Reading the result</h3>
+      <div class="insight-callout">Top: original synthetic spectrogram V of a piano chord. Middle: spectral templates W (each column looks like a single note's harmonic comb). Bottom: activations H — when each note is on.</div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 10: ICA -->
+<div id="tab-ica" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Independent Component Analysis</h2>
+      <div class="concept-box">Observations x = As — linear mixtures of independent sources s. <strong style="color:var(--teal)">ICA</strong> recovers s by finding a basis in which the data is <em>maximally non-Gaussian</em>. Cocktail party in vector-space form.</div>
+      <div class="formula-line" style="margin-top:10px;">s = W x,  W = argmax Σ |kurt(wᵢᵀ x)|</div>
+    </div>
+    <div class="card"><h3>Mixing</h3>
+      <div class="slider-row"><label>θ°</label><input type="range" id="ica-th" min="5" max="85" value="30" oninput="drawICA()"><span class="val" id="ica-th-v">30</span></div>
+      <div class="slider-row"><label>source 1</label><input type="range" id="ica-s1" min="0" max="2" value="0" oninput="drawICA()"><span class="val" id="ica-s1-v">sq</span></div>
+      <div class="slider-row"><label>source 2</label><input type="range" id="ica-s2" min="0" max="2" value="1" oninput="drawICA()"><span class="val" id="ica-s2-v">saw</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-ica" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><div class="insight-callout">The scatter of (x₁, x₂) forms a rotated parallelogram. PCA would find the axes of the covariance ellipse — useless here because both mixtures have similar variance. ICA finds the <em>corners</em> of the parallelogram: the original source directions.</div></div>
+  </div>
+</div>
+
+<!-- TAB 11: MATCHING PURSUIT -->
+<div id="tab-mp" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Matching pursuit</h2>
+      <div class="concept-box">In an <em>overcomplete dictionary</em> D (a tight frame), represent a signal as a sparse sum of atoms. At each step, pick the atom most correlated with the residual; subtract; repeat.</div>
+      <div class="formula-line" style="margin-top:10px;">x ≈ Σⱼ cⱼ dⱼ,  most ‖c‖₀ small</div>
+    </div>
+    <div class="card"><h3>Parameters</h3>
+      <div class="slider-row"><label>signal</label><input type="range" id="mp-s" min="0" max="2" value="0" oninput="drawMP()"><span class="val" id="mp-s-v">chirp</span></div>
+      <div class="slider-row"><label>atoms</label><input type="range" id="mp-n" min="1" max="40" value="8" oninput="drawMP()"><span class="val" id="mp-n-v">8</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-mp" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><h3>Residual energy</h3>
+      <div id="mp-res" style="font-family:'JetBrains Mono',monospace;font-size:0.76rem;color:var(--amber);line-height:1.7;"></div>
+    </div>
+    <div class="card"><div class="insight-callout">Dictionaries of Gabor atoms (windowed sinusoids at many times, freqs, and scales) are standard in music analysis. Compressed sensing and modern dictionary learning are direct descendants.</div></div>
+  </div>
+</div>
+
+<!-- TAB 12: CQT -->
+<div id="tab-cqt" class="tab-content">
+  <div class="panel">
+    <div class="card"><h2>Constant-Q transform</h2>
+      <div class="concept-box">The ear, and musical notes, are logarithmic in frequency. The <strong style="color:var(--teal)">CQT</strong> uses basis filters with constant Q = f/Δf — the bandwidth grows with centre frequency. Each semitone gets one bin; octaves are equally spaced.</div>
+      <div class="formula-line" style="margin-top:10px;">fₖ = f₀ · 2^(k/B)  (B bins per octave)</div>
+    </div>
+    <div class="card"><h3>Chord to analyse</h3>
+      <div class="preset-grid" id="cqt-presets"></div>
+      <hr class="section-divider">
+      <div class="slider-row"><label>bins/oct</label><input type="range" id="cq-b" min="3" max="36" value="12" oninput="drawCQT()"><span class="val" id="cq-b-v">12</span></div>
+      <div class="slider-row"><label>Q</label><input type="range" id="cq-q" min="5" max="60" value="17" oninput="drawCQT()"><span class="val" id="cq-q-v">17</span></div>
+    </div>
+  </div>
+  <div class="center-panel"><div class="card"><canvas id="cv-cqt" class="viewer"></canvas></div></div>
+  <div class="panel">
+    <div class="card"><div class="insight-callout">The CQT shows a major chord as three evenly-spaced bright bins per octave — straight music-theoretic information, unlike the linearly-spaced DFT where the major third is at 5/4 the fundamental's bin.</div></div>
+  </div>
+</div>
+
+<script>
+/* ==================== helpers ==================== */
+function switchTab(id, ev) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+  ev.currentTarget.classList.add('active');
+  document.getElementById('tab-' + id).classList.add('active');
+  setTimeout(() => drawAll(id), 0);
+}
+function fit(c){ const r=c.getBoundingClientRect(); c.width=r.width; c.height=Math.max(r.height,440); }
+function drawAll(id){
+  ({signal:drawSignal,dft:drawDFT,dct:drawDCT,stft:drawSTFT,wavelet:drawWavelet,mel:drawMel,svd:drawSVD,pca:drawPCA,nmf:drawNMF,ica:drawICA,mp:drawMP,cqt:drawCQT}[id]||function(){})();
+}
+function plot(ctx, arr, x0, y0, w, h, color, label) {
+  const mx = Math.max(...arr.map(Math.abs)) || 1;
+  ctx.strokeStyle = "#44445a"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x0, y0+h/2); ctx.lineTo(x0+w, y0+h/2); ctx.stroke();
+  ctx.strokeStyle = color; ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  for (let i=0;i<arr.length;i++){ const px = x0 + i/arr.length*w, py = y0 + h/2 - arr[i]/mx*h*0.42; if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py); }
+  ctx.stroke();
+  if (label) { ctx.fillStyle = color; ctx.font = "12px 'JetBrains Mono'"; ctx.fillText(label, x0+4, y0+14); }
+}
+function bars(ctx, arr, x0, y0, w, h, color, label, signed=false) {
+  const mx = Math.max(...arr.map(Math.abs)) || 1;
+  ctx.strokeStyle = "#44445a"; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(x0, signed?y0+h/2:y0+h); ctx.lineTo(x0+w, signed?y0+h/2:y0+h); ctx.stroke();
+  const bw = w/arr.length;
+  for (let i=0;i<arr.length;i++){
+    const v = arr[i]/mx;
+    ctx.fillStyle = signed ? (v>=0?color:"#ff6b9d") : color;
+    const bh = Math.abs(v) * (signed?h/2:h)*0.9;
+    const by = signed ? (v>=0?y0+h/2-bh:y0+h/2) : (y0+h-bh);
+    ctx.fillRect(x0 + i*bw + 0.5, by, Math.max(bw-1, 1), bh);
+  }
+  if (label) { ctx.fillStyle = color; ctx.font = "12px 'JetBrains Mono'"; ctx.fillText(label, x0+4, y0+14); }
+}
+function heatmap(ctx, M, x0, y0, w, h, label) {
+  const rows = M.length, cols = M[0].length;
+  const mx = Math.max(...M.flat().map(Math.abs)) || 1;
+  const cw = w/cols, ch = h/rows;
+  for (let i=0;i<rows;i++) for (let j=0;j<cols;j++) {
+    const v = Math.abs(M[i][j])/mx;
+    const r = Math.floor(v*255), g = Math.floor(v*230), b = Math.floor(80+v*150);
+    ctx.fillStyle = `rgb(${r},${g},${b})`;
+    ctx.fillRect(x0 + j*cw, y0 + (rows-1-i)*ch, cw+0.5, ch+0.5);
+  }
+  if (label) { ctx.fillStyle = "#fff"; ctx.font = "12px 'JetBrains Mono'"; ctx.fillText(label, x0+4, y0+14); }
+}
+
+/* ==================== SIGNAL ==================== */
+function drawSignal() {
+  const c=document.getElementById('cv-signal'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const f1=+document.getElementById('sg-f1').value, a1=+document.getElementById('sg-a1').value/100;
+  const f2=+document.getElementById('sg-f2').value, a2=+document.getElementById('sg-a2').value/100;
+  document.getElementById('sg-f1-v').textContent=f1;
+  document.getElementById('sg-a1-v').textContent=a1.toFixed(2);
+  document.getElementById('sg-f2-v').textContent=f2;
+  document.getElementById('sg-a2-v').textContent=a2.toFixed(2);
+  const N=1024, sr=8000;
+  const s1=[], s2=[], x=[];
+  for (let n=0;n<N;n++){ const t=n/sr; const v1=a1*Math.sin(2*Math.PI*f1*t); const v2=a2*Math.sin(2*Math.PI*f2*t); s1.push(v1); s2.push(v2); x.push(v1+v2); }
+  plot(ctx, s1, 30, 20, w-50, (h-60)/3, "#64ffda", `f₁ = ${f1} Hz`);
+  plot(ctx, s2, 30, 30+(h-60)/3, w-50, (h-60)/3, "#ff6b9d", `f₂ = ${f2} Hz`);
+  plot(ctx, x, 30, 40+2*(h-60)/3, w-50, (h-60)/3, "#60a5fa", `sum ∈ ℝ^${N}`);
+  const rms = Math.sqrt(x.reduce((s,v)=>s+v*v,0)/N);
+  document.getElementById('sg-rms').textContent = (rms*Math.sqrt(N)).toFixed(2);
+  document.getElementById('sg-beat').textContent = Math.abs(f1-f2) + " Hz";
+}
+let audioCtx;
+function playSignal() {
+  try {
+    audioCtx = audioCtx || new (window.AudioContext||window.webkitAudioContext)();
+    const f1=+document.getElementById('sg-f1').value, a1=+document.getElementById('sg-a1').value/100;
+    const f2=+document.getElementById('sg-f2').value, a2=+document.getElementById('sg-a2').value/100;
+    const dur = 2;
+    const osc = [f1, f2].map((f,i) => { const o=audioCtx.createOscillator(); o.frequency.value=f; o.type="sine";
+      const g=audioCtx.createGain(); g.gain.value=[a1,a2][i]*0.3; o.connect(g).connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime+dur); return o; });
+  } catch(e) {}
+}
+
+/* ==================== DFT ==================== */
+function fftMag(x) {
+  const N=x.length;
+  const X=new Array(N/2).fill(0);
+  for (let k=0;k<N/2;k++) { let re=0,im=0;
+    for (let n=0;n<N;n++){ re+=x[n]*Math.cos(2*Math.PI*k*n/N); im-=x[n]*Math.sin(2*Math.PI*k*n/N); }
+    X[k]=Math.sqrt(re*re+im*im);
+  }
+  return X;
+}
+function drawDFT() {
+  const c=document.getElementById('cv-dft'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const freqs=[+document.getElementById('df-f1').value, +document.getElementById('df-f2').value, +document.getElementById('df-f3').value];
+  const amps =[+document.getElementById('df-a1').value/100, +document.getElementById('df-a2').value/100, +document.getElementById('df-a3').value/100];
+  ['df-f1','df-f2','df-f3'].forEach(id => document.getElementById(id+'-v').textContent=document.getElementById(id).value);
+  ['df-a1','df-a2','df-a3'].forEach(id => document.getElementById(id+'-v').textContent=(+document.getElementById(id).value/100).toFixed(2));
+  const N=256;
+  const x=[]; for (let n=0;n<N;n++){ let v=0; for (let i=0;i<3;i++) v+=amps[i]*Math.sin(2*Math.PI*freqs[i]*n/N); x.push(v); }
+  const X=fftMag(x);
+  plot(ctx, x, 30, 20, w-50, (h-60)/2, "#60a5fa", "x[n] (time basis)");
+  bars(ctx, X, 30, 40+(h-60)/2, w-50, (h-60)/2, "#64ffda", "|X[k]| (Fourier basis)");
+}
+
+/* ==================== DCT ==================== */
+function dctII(x) {
+  const N=x.length; const X=new Array(N).fill(0);
+  for (let k=0;k<N;k++) { let s=0; for (let n=0;n<N;n++) s+=x[n]*Math.cos(Math.PI*(n+0.5)*k/N); X[k]=s*Math.sqrt(2/N); if (k===0) X[k]/=Math.sqrt(2); }
+  return X;
+}
+function dctIII(X) {
+  const N=X.length; const x=new Array(N).fill(0);
+  for (let n=0;n<N;n++) { let s=X[0]/Math.sqrt(2); for (let k=1;k<N;k++) s+=X[k]*Math.cos(Math.PI*(n+0.5)*k/N); x[n]=s*Math.sqrt(2/N); }
+  return x;
+}
+const DCT_SIGS = [
+  { n:"smooth", f:(n,N) => Math.sin(4*Math.PI*n/N)*0.7 + Math.sin(9*Math.PI*n/N)*0.3 },
+  { n:"step",   f:(n,N) => n < N/3 ? 0.8 : (n < 2*N/3 ? -0.5 : 0.2) },
+  { n:"chirp",  f:(n,N) => Math.sin(2*Math.PI*(3 + 0.05*n)*n/N) },
+  { n:"triangle",f:(n,N) => 4*Math.abs(n/N-0.5)-1 }
+];
+let dctIdx = 0;
+function renderDCTPresets() { document.getElementById('dct-presets').innerHTML = DCT_SIGS.map((s,i) => `<button class="preset-btn ${i===0?'active':''}" onclick="pickDCT(${i}, event)">${s.n}</button>`).join(''); }
+function pickDCT(i, ev) { dctIdx=i; document.querySelectorAll('#dct-presets .preset-btn').forEach(b=>b.classList.remove('active')); ev.currentTarget.classList.add('active'); drawDCT(); }
+function drawDCT() {
+  const c=document.getElementById('cv-dct'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const N=128;
+  const x=Array.from({length:N},(_,n)=>DCT_SIGS[dctIdx].f(n,N));
+  const X=dctII(x);
+  const keep=+document.getElementById('dc-keep').value, q=+document.getElementById('dc-q').value;
+  document.getElementById('dc-keep-v').textContent=keep;
+  document.getElementById('dc-q-v').textContent=q;
+  // threshold: keep largest keep% magnitudes, quantize rest to 0
+  const sorted = X.map((v,i)=>[Math.abs(v),i]).sort((a,b)=>b[0]-a[0]);
+  const kN = Math.max(1, Math.floor(N*keep/100));
+  const keepSet = new Set(sorted.slice(0, kN).map(p=>p[1]));
+  const Xq = X.map((v,i) => keepSet.has(i) ? Math.round(v*q)/q : 0);
+  const xr = dctIII(Xq);
+  const h1=(h-80)/3;
+  plot(ctx, x, 30, 20, w-50, h1, "#60a5fa", "x[n]");
+  bars(ctx, Xq, 30, 30+h1, w-50, h1, "#d4a053", "X[k] quantised + thresholded", true);
+  plot(ctx, xr, 30, 40+2*h1, w-50, h1, "#64ffda", "reconstruction x̂[n]");
+  let enS=0, enE=0; for (let n=0;n<N;n++){ enS+=x[n]*x[n]; enE+=(x[n]-xr[n])**2; }
+  document.getElementById('dc-bits').textContent = kN + " / " + N;
+  document.getElementById('dc-snr').textContent = (10*Math.log10(enS/(enE||1e-12))).toFixed(1) + " dB";
+}
+
+/* ==================== STFT ==================== */
+const STFT_SIGS = [
+  { n:"chirp",        f:(n,N) => Math.sin(2*Math.PI*(2 + 20*n/N)*n/N) },
+  { n:"tone burst",   f:(n,N) => (n>N*0.3 && n<N*0.5 ? Math.sin(2*Math.PI*10*n/N) : 0) + (n>N*0.7 ? Math.sin(2*Math.PI*24*n/N) : 0) },
+  { n:"click train",  f:(n,N) => (n%(N/8) < 4 ? 1 : 0) },
+  { n:"glissando",    f:(n,N) => Math.sin(2*Math.PI*(5 + 15*Math.sin(Math.PI*n/N))*n/N) }
+];
+let stftIdx=0;
+function renderSTFTPresets(){ document.getElementById('stft-presets').innerHTML=STFT_SIGS.map((s,i)=>`<button class="preset-btn ${i===0?'active':''}" onclick="pickSTFT(${i},event)">${s.n}</button>`).join(''); }
+function pickSTFT(i,ev){ stftIdx=i; document.querySelectorAll('#stft-presets .preset-btn').forEach(b=>b.classList.remove('active')); ev.currentTarget.classList.add('active'); drawSTFT(); }
+function drawSTFT() {
+  const c=document.getElementById('cv-stft'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const N=512;
+  const x=Array.from({length:N},(_,n)=>STFT_SIGS[stftIdx].f(n,N));
+  const W=+document.getElementById('st-w').value, H=+document.getElementById('st-h').value;
+  document.getElementById('st-w-v').textContent=W; document.getElementById('st-h-v').textContent=H;
+  const frames=[];
+  for (let m=0;m+W<=N;m+=H) {
+    const seg=[]; for (let i=0;i<W;i++) seg.push(x[m+i]*(0.5-0.5*Math.cos(2*Math.PI*i/W)));
+    frames.push(fftMag(seg));
+  }
+  // convert to 2D: freq rows x time cols
+  const R=frames[0].length, C=frames.length;
+  const M=Array.from({length:R},()=>new Array(C).fill(0));
+  for (let j=0;j<C;j++) for (let i=0;i<R;i++) M[i][j]=Math.log1p(frames[j][i]);
+  plot(ctx, x, 30, 20, w-50, 70, "#60a5fa", `x[n]  (N=${N})`);
+  heatmap(ctx, M, 30, 100, w-50, h-120, `|STFT|  window=${W}, hop=${H}`);
+}
+
+/* ==================== WAVELET (Haar) ==================== */
+const WV_SIGS = [
+  { n:"transient", f:(n,N) => (n>N*0.45 && n<N*0.48 ? 1 : 0) + 0.4*Math.sin(2*Math.PI*5*n/N) },
+  { n:"blocks",    f:(n,N) => (n<N*0.3 ? 1 : n<N*0.55 ? -0.5 : n<N*0.8 ? 0.3 : 0) },
+  { n:"heavisine", f:(n,N) => 4*Math.sin(4*Math.PI*n/N) - Math.sign(n-N*0.3) - Math.sign(N*0.7-n) },
+  { n:"doppler",   f:(n,N) => Math.sqrt(n/N*(1-n/N))*Math.sin(2.1*Math.PI/(n/N+0.05)) }
+];
+let wvIdx=0;
+function renderWVPresets(){ document.getElementById('wv-presets').innerHTML=WV_SIGS.map((s,i)=>`<button class="preset-btn ${i===0?'active':''}" onclick="pickWV(${i},event)">${s.n}</button>`).join(''); }
+function pickWV(i,ev){ wvIdx=i; document.querySelectorAll('#wv-presets .preset-btn').forEach(b=>b.classList.remove('active')); ev.currentTarget.classList.add('active'); drawWavelet(); }
+function haarDWT(x, levels) {
+  const coefs = { detail: [], approx: x.slice() };
+  for (let l=0;l<levels;l++){
+    const cur = coefs.approx, N = cur.length;
+    if (N < 2) break;
+    const a=[], d=[];
+    for (let i=0;i<N;i+=2){ a.push((cur[i]+cur[i+1])/Math.SQRT2); d.push((cur[i]-cur[i+1])/Math.SQRT2); }
+    coefs.detail.unshift(d);
+    coefs.approx = a;
+  }
+  return coefs;
+}
+function haarIDWT(c) {
+  let a = c.approx.slice();
+  for (let l=0;l<c.detail.length;l++){
+    const d = c.detail[l];
+    const n = a.length*2;
+    const out = new Array(n);
+    for (let i=0;i<a.length;i++){ out[2*i]=(a[i]+d[i])/Math.SQRT2; out[2*i+1]=(a[i]-d[i])/Math.SQRT2; }
+    a = out;
+  }
+  return a;
+}
+function drawWavelet() {
+  const c=document.getElementById('cv-wavelet'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const N=256;
+  const x=Array.from({length:N},(_,n)=>WV_SIGS[wvIdx].f(n,N));
+  const L=+document.getElementById('wv-l').value;
+  const keep=+document.getElementById('wv-k').value;
+  document.getElementById('wv-l-v').textContent=L;
+  document.getElementById('wv-k-v').textContent=keep;
+  const dwt=haarDWT(x, L);
+  // flatten + threshold
+  const flat=[...dwt.approx, ...dwt.detail.flat()];
+  const sorted=flat.map((v,i)=>[Math.abs(v),i]).sort((a,b)=>b[0]-a[0]);
+  const kN=Math.max(1, Math.floor(flat.length*keep/100));
+  const thr=sorted[kN-1][0];
+  const flatT=flat.map(v => Math.abs(v) >= thr ? v : 0);
+  let p=0; const dwtT={approx:flatT.slice(p,p+dwt.approx.length)}; p+=dwt.approx.length;
+  dwtT.detail=dwt.detail.map(d=>{ const r=flatT.slice(p,p+d.length); p+=d.length; return r; });
+  const xr = haarIDWT(dwtT);
+  const h1=(h-90)/4;
+  plot(ctx,x,30,20,w-50,h1,"#60a5fa","x[n]");
+  // visualize pyramid
+  ctx.fillStyle = "#d4a053"; ctx.font = "12px 'JetBrains Mono'";
+  ctx.fillText("wavelet coefficients (approx + details, coarse→fine)", 34, 30+h1+14);
+  const x0=30, y0=40+h1, ww=w-50, hh=h1;
+  ctx.fillStyle="rgba(100,255,218,0.2)"; ctx.fillRect(x0,y0,ww,hh);
+  // approx portion
+  const total = flat.length;
+  let cumX = 0;
+  const approxBars = dwt.approx;
+  const segW = dwt.approx.length/total * ww;
+  for (let i=0;i<approxBars.length;i++){
+    const v = approxBars[i]/Math.max(...flat.map(Math.abs))||0;
+    ctx.fillStyle = "#64ffda";
+    const bh = Math.abs(v)*hh*0.9; const bx = x0+cumX+i/approxBars.length*segW;
+    ctx.fillRect(bx, y0+hh-bh, Math.max(segW/approxBars.length-1,1), bh);
+  }
+  let cumW = segW;
+  dwt.detail.forEach((d,li)=>{
+    const sw = d.length/total * ww;
+    const col = ["#ff6b9d","#d4a053","#a78bfa","#60a5fa","#34d399","#e0e0e8"][li%6];
+    for (let i=0;i<d.length;i++){
+      const v=d[i]/Math.max(...flat.map(Math.abs))||0;
+      ctx.fillStyle=col;
+      const bh=Math.abs(v)*hh*0.9; const bx=x0+cumW+i/d.length*sw;
+      ctx.fillRect(bx, y0+hh-bh, Math.max(sw/d.length-1,1), bh);
+    }
+    cumW += sw;
+  });
+  plot(ctx, xr, 30, 50+2*h1, w-50, h1, "#64ffda", `reconstruction (keep ${keep}%)`);
+  let err=0; for (let i=0;i<N;i++) err+=(x[i]-xr[i])**2;
+  let en=0; for (let i=0;i<N;i++) en+=x[i]*x[i];
+  ctx.fillStyle="#d4a053"; ctx.font="12px 'JetBrains Mono'";
+  ctx.fillText(`SNR = ${(10*Math.log10(en/(err||1e-12))).toFixed(1)} dB`, 34, 60+3*h1+14);
+  // also draw residual
+  const res = x.map((v,i)=>v-xr[i]);
+  plot(ctx, res, 30, 60+3*h1, w-50, h1, "#ff6b9d", "residual x − x̂");
+}
+
+/* ==================== MEL ==================== */
+const MEL_SIGS = [
+  { n:"vowel /a/",  freqs:[700,1100,2500,3500], amps:[1,0.6,0.4,0.25] },
+  { n:"vowel /i/",  freqs:[270,2300,3000,3700], amps:[1,0.7,0.4,0.3] },
+  { n:"whistle",    freqs:[1500], amps:[1] },
+  { n:"drum snap",  freqs:[200,1200,4000,7000], amps:[0.8,0.6,0.5,0.4] }
+];
+let melIdx=0;
+function renderMelPresets(){ document.getElementById('mel-presets').innerHTML=MEL_SIGS.map((s,i)=>`<button class="preset-btn ${i===0?'active':''}" onclick="pickMel(${i},event)">${s.n}</button>`).join(''); }
+function pickMel(i,ev){ melIdx=i; document.querySelectorAll('#mel-presets .preset-btn').forEach(b=>b.classList.remove('active')); ev.currentTarget.classList.add('active'); drawMel(); }
+function hzToMel(f){ return 2595*Math.log10(1+f/700); }
+function melToHz(m){ return 700*(Math.pow(10,m/2595)-1); }
+function drawMel() {
+  const c=document.getElementById('cv-mel'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const nfilt=+document.getElementById('mel-n').value, fmax=+document.getElementById('mel-fx').value;
+  document.getElementById('mel-n-v').textContent=nfilt;
+  document.getElementById('mel-fx-v').textContent=fmax;
+  const N=512;
+  const sig=MEL_SIGS[melIdx];
+  const mag=new Array(N/2).fill(0);
+  sig.freqs.forEach((f,k) => { const bin=Math.round(f/fmax*N/2); if (bin<N/2) mag[bin]+=sig.amps[k]; });
+  // add gaussian smearing
+  const smeared=new Array(N/2).fill(0);
+  for (let i=0;i<N/2;i++){ let s=0; for (let j=-3;j<=3;j++){ if (i+j>=0 && i+j<N/2) s+=mag[i+j]*Math.exp(-j*j*0.5); } smeared[i]=s; }
+  const padL=60, padR=20, padT=30, padB=35;
+  const gw=w-padL-padR, gh=(h-padT-padB)/3;
+  // freq-spectrum bars
+  bars(ctx, smeared, padL, padT, gw, gh, "#60a5fa", "|X[k]| on linear Hz");
+  // filter bank
+  const mmax=hzToMel(fmax);
+  const centers = Array.from({length:nfilt+2},(_,i)=>melToHz(i*mmax/(nfilt+1)));
+  ctx.strokeStyle="#d4a053"; ctx.lineWidth=1;
+  for (let f=0;f<nfilt;f++){
+    ctx.beginPath();
+    const x0=padL, y0=padT+gh+14;
+    for (let i=0;i<N/2;i++){
+      const hzi = i/(N/2)*fmax;
+      let v=0;
+      if (hzi >= centers[f] && hzi <= centers[f+1]) v=(hzi-centers[f])/(centers[f+1]-centers[f]);
+      else if (hzi >= centers[f+1] && hzi <= centers[f+2]) v=(centers[f+2]-hzi)/(centers[f+2]-centers[f+1]);
+      const px=x0 + i/(N/2)*gw, py=y0+gh-v*gh*0.9;
+      if (i===0) ctx.moveTo(px,py); else ctx.lineTo(px,py);
+    }
+    ctx.stroke();
+  }
+  ctx.fillStyle="#d4a053"; ctx.font="12px 'JetBrains Mono'"; ctx.fillText(`mel filter bank (${nfilt} triangles)`, padL+4, padT+gh+28);
+  // mel energies
+  const mels=new Array(nfilt).fill(0);
+  for (let f=0;f<nfilt;f++){
+    for (let i=0;i<N/2;i++){
+      const hzi = i/(N/2)*fmax;
+      let v=0;
+      if (hzi >= centers[f] && hzi <= centers[f+1]) v=(hzi-centers[f])/(centers[f+1]-centers[f]);
+      else if (hzi >= centers[f+1] && hzi <= centers[f+2]) v=(centers[f+2]-hzi)/(centers[f+2]-centers[f+1]);
+      mels[f] += smeared[i]*v;
+    }
+  }
+  const logMels = mels.map(v => Math.log(v+1e-6));
+  const mfcc = dctII(logMels).slice(0, 13);
+  bars(ctx, logMels, padL, padT+2*gh+28, gw/2-10, gh-14, "#64ffda", "log-mel energies", true);
+  bars(ctx, mfcc,    padL+gw/2+10, padT+2*gh+28, gw/2-10, gh-14, "#ff6b9d", "MFCC (DCT of log-mel)", true);
+}
+
+/* ==================== SVD ==================== */
+function hankel(x, L) {
+  const K = x.length - L + 1;
+  const H = Array.from({length:L},()=>new Array(K).fill(0));
+  for (let i=0;i<L;i++) for (let j=0;j<K;j++) H[i][j] = x[i+j];
+  return H;
+}
+function svd2(A) {
+  // compute AᵀA, eigendecompose, then U = A V Σ⁻¹
+  const r=A.length, c=A[0].length;
+  const AtA = Array.from({length:c},()=>new Array(c).fill(0));
+  for (let i=0;i<c;i++) for (let j=0;j<c;j++){ let s=0; for (let k=0;k<r;k++) s+=A[k][i]*A[k][j]; AtA[i][j]=s; }
+  // power iteration for top singular values (small c)
+  // Use jacobi for small matrices (up to 16)
+  function jacobi(M) {
+    const n=M.length; const V=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?1:0));
+    const A=M.map(r=>r.slice());
+    for (let it=0;it<80;it++){
+      let p=0,q=1,max=0;
+      for (let i=0;i<n;i++) for (let j=i+1;j<n;j++) if (Math.abs(A[i][j])>max){max=Math.abs(A[i][j]); p=i; q=j;}
+      if (max < 1e-10) break;
+      const theta=(A[q][q]-A[p][p])/(2*A[p][q]);
+      const t = theta>=0 ? 1/(theta+Math.sqrt(1+theta*theta)) : 1/(theta-Math.sqrt(1+theta*theta));
+      const cs=1/Math.sqrt(1+t*t), sn=t*cs;
+      const app=A[p][p], aqq=A[q][q], apq=A[p][q];
+      A[p][p]=cs*cs*app - 2*sn*cs*apq + sn*sn*aqq;
+      A[q][q]=sn*sn*app + 2*sn*cs*apq + cs*cs*aqq;
+      A[p][q]=A[q][p]=0;
+      for (let i=0;i<n;i++) if (i!==p && i!==q){ const aip=A[i][p], aiq=A[i][q]; A[i][p]=A[p][i]=cs*aip-sn*aiq; A[i][q]=A[q][i]=sn*aip+cs*aiq; }
+      for (let i=0;i<n;i++){ const vip=V[i][p], viq=V[i][q]; V[i][p]=cs*vip-sn*viq; V[i][q]=sn*vip+cs*viq; }
+    }
+    return { eig: A.map((r,i)=>r[i]), V };
+  }
+  const {eig, V} = jacobi(AtA);
+  const idx = eig.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
+  const S = idx.map(p=>Math.sqrt(Math.max(p[0],0)));
+  const Vs = idx.map(p=>V.map(r=>r[p[1]]));
+  const U = Vs.map((v,i) => {
+    const u = new Array(r).fill(0);
+    for (let k=0;k<r;k++) for (let j=0;j<c;j++) u[k]+=A[k][j]*v[j];
+    const n = S[i]||1;
+    return u.map(x=>x/n);
+  });
+  return { U, S, V: Vs };
+}
+function drawSVD() {
+  const c=document.getElementById('cv-svd'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const N=128;
+  const nTones=+document.getElementById('sv-t').value;
+  const noise=+document.getElementById('sv-n').value/100;
+  const k=+document.getElementById('sv-k').value;
+  ['sv-n','sv-k','sv-t'].forEach(id => document.getElementById(id+'-v').textContent=(id==='sv-n'?(+document.getElementById(id).value/100).toFixed(2):document.getElementById(id).value));
+  const clean = Array.from({length:N},(_,n)=>{ let v=0; for (let i=0;i<nTones;i++) v+=Math.sin(2*Math.PI*(4+i*5)*n/N); return v/nTones; });
+  const noisy = clean.map(v => v + (Math.random()-0.5)*2*noise);
+  // tiny hankel: L = 16
+  const L = 16;
+  const H = hankel(noisy, L);
+  const {U, S, V} = svd2(H);
+  const kk = Math.min(k, S.length);
+  // low-rank H
+  const Hr = Array.from({length:L},()=>new Array(N-L+1).fill(0));
+  for (let i=0;i<kk;i++) for (let r2=0;r2<L;r2++) for (let c2=0;c2<N-L+1;c2++) Hr[r2][c2] += S[i]*U[i][r2]*V[i][c2];
+  // anti-diagonal averaging back to signal
+  const denoised = new Array(N).fill(0); const cnt = new Array(N).fill(0);
+  for (let i=0;i<L;i++) for (let j=0;j<N-L+1;j++){ denoised[i+j]+=Hr[i][j]; cnt[i+j]++; }
+  for (let i=0;i<N;i++) denoised[i]/=cnt[i]||1;
+  const h1=(h-80)/4;
+  plot(ctx, clean, 30, 20, w-50, h1, "#60a5fa", "clean x");
+  plot(ctx, noisy, 30, 30+h1, w-50, h1, "#ff6b9d", "noisy x + n");
+  plot(ctx, denoised, 30, 40+2*h1, w-50, h1, "#64ffda", `denoised: rank-${kk} SVD`);
+  bars(ctx, S, 30, 50+3*h1, w-50, h1, "#d4a053", "singular values σᵢ");
+  function snr(a,b){ let n=0,d=0; for (let i=0;i<a.length;i++){ n+=a[i]*a[i]; d+=(a[i]-b[i])*(a[i]-b[i]); } return 10*Math.log10(n/(d||1e-12)); }
+  const sin = snr(clean, noisy), sout = snr(clean, denoised);
+  document.getElementById('sv-snri').textContent = sin.toFixed(1)+" dB";
+  document.getElementById('sv-snro').textContent = sout.toFixed(1)+" dB";
+  document.getElementById('sv-gain').textContent = (sout-sin).toFixed(1)+" dB";
+}
+
+/* ==================== PCA ==================== */
+const PCA_FAMS = [
+  { n:"sinusoids",    make:(N)=>Array.from({length:40},()=>{ const f=2+Math.random()*5, p=Math.random()*2*Math.PI; return Array.from({length:N},(_,n)=>Math.sin(2*Math.PI*f*n/N+p)); }) },
+  { n:"bumps",        make:(N)=>Array.from({length:40},()=>{ const c=Math.random()*N, s=5+Math.random()*10; return Array.from({length:N},(_,n)=>Math.exp(-((n-c)**2)/(2*s*s))); }) },
+  { n:"steps",        make:(N)=>Array.from({length:40},()=>{ const k=Math.floor(Math.random()*N); return Array.from({length:N},(_,n)=>n<k?1:-1); }) }
+];
+let pcaIdx=0;
+function renderPCAPresets(){ document.getElementById('pca-presets').innerHTML=PCA_FAMS.map((s,i)=>`<button class="preset-btn ${i===0?'active':''}" onclick="pickPCA(${i},event)">${s.n}</button>`).join(''); }
+function pickPCA(i,ev){ pcaIdx=i; document.querySelectorAll('#pca-presets .preset-btn').forEach(b=>b.classList.remove('active')); ev.currentTarget.classList.add('active'); drawPCA(); }
+function drawPCA() {
+  const c=document.getElementById('cv-pca'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const N=64;
+  const data = PCA_FAMS[pcaIdx].make(N);
+  // mean
+  const mean=new Array(N).fill(0);
+  data.forEach(r=>r.forEach((v,i)=>mean[i]+=v/data.length));
+  const X = data.map(r=>r.map((v,i)=>v-mean[i]));
+  // covariance N×N
+  const C=Array.from({length:N},()=>new Array(N).fill(0));
+  for (let i=0;i<N;i++) for (let j=0;j<N;j++){ let s=0; for (let k=0;k<data.length;k++) s+=X[k][i]*X[k][j]; C[i][j]=s/data.length; }
+  // use the same jacobi (but restricted)
+  function jacobi(M) {
+    const n=M.length; const V=Array.from({length:n},(_,i)=>Array.from({length:n},(_,j)=>i===j?1:0));
+    const A=M.map(r=>r.slice());
+    for (let it=0;it<60;it++){
+      let p=0,q=1,max=0;
+      for (let i=0;i<n;i++) for (let j=i+1;j<n;j++) if (Math.abs(A[i][j])>max){max=Math.abs(A[i][j]); p=i; q=j;}
+      if (max < 1e-9) break;
+      const theta=(A[q][q]-A[p][p])/(2*A[p][q]);
+      const t = theta>=0 ? 1/(theta+Math.sqrt(1+theta*theta)) : 1/(theta-Math.sqrt(1+theta*theta));
+      const cs=1/Math.sqrt(1+t*t), sn=t*cs;
+      const app=A[p][p], aqq=A[q][q], apq=A[p][q];
+      A[p][p]=cs*cs*app - 2*sn*cs*apq + sn*sn*aqq;
+      A[q][q]=sn*sn*app + 2*sn*cs*apq + cs*cs*aqq;
+      A[p][q]=A[q][p]=0;
+      for (let i=0;i<n;i++) if (i!==p && i!==q){ const aip=A[i][p], aiq=A[i][q]; A[i][p]=A[p][i]=cs*aip-sn*aiq; A[i][q]=A[q][i]=sn*aip+cs*aiq; }
+      for (let i=0;i<n;i++){ const vip=V[i][p], viq=V[i][q]; V[i][p]=cs*vip-sn*viq; V[i][q]=sn*vip+cs*viq; }
+    }
+    return { eig: A.map((r,i)=>r[i]), V };
+  }
+  const {eig, V} = jacobi(C);
+  const idx = eig.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
+  const K = +document.getElementById('pca-k').value;
+  document.getElementById('pca-k-v').textContent=K;
+  // show first K PCs
+  const padL=40, padR=20, padT=30, padB=30;
+  const gh=(h-padT-padB)/(K+1);
+  plot(ctx, mean, padL, padT, w-padL-padR, gh*0.7, "#60a5fa", "sample mean");
+  for (let i=0;i<K;i++){
+    const pc = V.map(r=>r[idx[i][1]]);
+    plot(ctx, pc, padL, padT + (i+1)*gh, w-padL-padR, gh*0.7, ["#64ffda","#d4a053","#ff6b9d","#a78bfa","#60a5fa","#34d399"][i%6], `PC${i+1}  (λ=${idx[i][0].toFixed(2)})`);
+  }
+  const total = idx.reduce((s,p)=>s+Math.max(p[0],0),0) || 1;
+  document.getElementById('pca-bars').innerHTML = idx.slice(0,10).map((p,i) => `PC${i+1}: ${(Math.max(p[0],0)/total*100).toFixed(1)}%`).join('<br>');
+}
+
+/* ==================== NMF ==================== */
+let nmfW, nmfH;
+function nmfSeed() { nmfW = null; }
+function drawNMF() {
+  const c=document.getElementById('cv-nmf'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const F=24, T=48, K=+document.getElementById('nmf-k').value, IT=+document.getElementById('nmf-it').value;
+  document.getElementById('nmf-k-v').textContent=K;
+  document.getElementById('nmf-it-v').textContent=IT;
+  // synthesize 3 notes with harmonic combs
+  const trueW = [[],[],[]].map((_,ni)=>{ const w=new Array(F).fill(0.01); const f0 = 2 + ni*2; for (let hh=1;hh<=5;hh++) if (f0*hh < F) w[f0*hh] = 0.8/hh; return w; });
+  const trueH = [[],[],[]].map((_,ni)=>{ const h=new Array(T).fill(0); for (let t=0;t<T;t++) h[t]= (t>ni*15 && t<ni*15+12) ? 1 : 0.05; return h; });
+  // V = sum
+  const V = Array.from({length:F},()=>new Array(T).fill(0));
+  for (let i=0;i<3;i++) for (let f=0;f<F;f++) for (let t=0;t<T;t++) V[f][t] += trueW[i][f]*trueH[i][t];
+  // init
+  if (!nmfW || nmfW.length !== K || nmfW[0].length !== F) {
+    nmfW = Array.from({length:K},()=>Array.from({length:F},()=>Math.random()*0.5+0.1));
+    nmfH = Array.from({length:K},()=>Array.from({length:T},()=>Math.random()*0.5+0.1));
+  }
+  // multiplicative updates
+  const W = nmfW.map(r=>r.slice()), H = nmfH.map(r=>r.slice());
+  for (let it=0; it<IT; it++) {
+    // WH
+    const WH = Array.from({length:F},()=>new Array(T).fill(1e-9));
+    for (let f=0;f<F;f++) for (let t=0;t<T;t++) for (let k=0;k<K;k++) WH[f][t]+=W[k][f]*H[k][t];
+    // update H
+    for (let k=0;k<K;k++) for (let t=0;t<T;t++){
+      let num=0,den=1e-9;
+      for (let f=0;f<F;f++){ num+=W[k][f]*V[f][t]/WH[f][t]; den+=W[k][f]; }
+      H[k][t] *= num/den;
+    }
+    // WH again
+    for (let f=0;f<F;f++) for (let t=0;t<T;t++){ WH[f][t]=1e-9; for (let k=0;k<K;k++) WH[f][t]+=W[k][f]*H[k][t]; }
+    for (let k=0;k<K;k++) for (let f=0;f<F;f++){
+      let num=0,den=1e-9;
+      for (let t=0;t<T;t++){ num+=H[k][t]*V[f][t]/WH[f][t]; den+=H[k][t]; }
+      W[k][f] *= num/den;
+    }
+  }
+  nmfW = W; nmfH = H;
+  const padL=70, padR=20, padT=30, gh=(h-50)/3;
+  heatmap(ctx, V, padL, 20, w-padL-padR, gh-8, "V (spectrogram)");
+  // W: show as concatenated columns — F rows × K
+  const Wmat = Array.from({length:F},(_,f)=>W.map(r=>r[f]));
+  heatmap(ctx, Wmat, padL, 30+gh, w-padL-padR, gh-8, "W columns (spectral templates)");
+  heatmap(ctx, H, padL, 40+2*gh, w-padL-padR, gh-8, "H rows (activations over time)");
+}
+
+/* ==================== ICA ==================== */
+function drawICA() {
+  const c=document.getElementById('cv-ica'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const th=+document.getElementById('ica-th').value*Math.PI/180;
+  const s1=+document.getElementById('ica-s1').value, s2=+document.getElementById('ica-s2').value;
+  document.getElementById('ica-th-v').textContent = (th*180/Math.PI).toFixed(0);
+  document.getElementById('ica-s1-v').textContent = ["sq","saw","noise"][s1];
+  document.getElementById('ica-s2-v').textContent = ["sq","saw","noise"][s2];
+  const N = 512;
+  function src(k, t, N) {
+    if (k===0) return ((t%40)<20 ? 1 : -1);
+    if (k===1) return ((t%35)/35)*2 - 1;
+    return (Math.random()*2-1);
+  }
+  const s = Array.from({length:N},(_,t)=>[src(s1,t,N), src(s2,t,N)]);
+  const A = [[Math.cos(th), Math.sin(th)],[-Math.sin(th)*0.5, Math.cos(th)*1.2]];
+  const x = s.map(v=>[A[0][0]*v[0]+A[0][1]*v[1], A[1][0]*v[0]+A[1][1]*v[1]]);
+  const padL=40, padT=30; const gw=(w-padL-30)/3, gh=h-90;
+  // scatter
+  ctx.strokeStyle="#44445a"; ctx.strokeRect(padL, padT, gw, gh);
+  ctx.fillStyle="#64ffda";
+  const xs=x.map(p=>p[0]), ys=x.map(p=>p[1]);
+  const mx=Math.max(...xs.map(Math.abs), ...ys.map(Math.abs))||1;
+  x.forEach(p => { const px=padL+gw/2+p[0]/mx*gw*0.45, py=padT+gh/2-p[1]/mx*gh*0.45; ctx.beginPath(); ctx.arc(px,py,1.5,0,Math.PI*2); ctx.fill(); });
+  ctx.fillStyle="#e0e0e8"; ctx.font="12px 'JetBrains Mono'"; ctx.fillText("observations (x₁, x₂)", padL+4, padT+14);
+  // time series
+  plot(ctx, x.map(p=>p[0]), padL+gw+14, padT, gw, gh/2-8, "#60a5fa", "x₁ observed");
+  plot(ctx, x.map(p=>p[1]), padL+gw+14, padT+gh/2+8, gw, gh/2-8, "#ff6b9d", "x₂ observed");
+  // simple unmixing: whiten then rotate to max |kurt|
+  let mean=[0,0]; x.forEach(p=>{mean[0]+=p[0]/N; mean[1]+=p[1]/N;});
+  const xc = x.map(p=>[p[0]-mean[0], p[1]-mean[1]]);
+  let c00=0,c01=0,c11=0; xc.forEach(p=>{c00+=p[0]*p[0]/N; c01+=p[0]*p[1]/N; c11+=p[1]*p[1]/N;});
+  const tr=c00+c11, det=c00*c11-c01*c01, disc=Math.max(0,tr*tr-4*det);
+  const l1=(tr+Math.sqrt(disc))/2, l2=(tr-Math.sqrt(disc))/2;
+  const e1=[c01, l1-c00]; const n1=Math.hypot(...e1)||1; e1[0]/=n1; e1[1]/=n1;
+  const e2=[-e1[1], e1[0]];
+  const whit = xc.map(p=>[(p[0]*e1[0]+p[1]*e1[1])/Math.sqrt(l1), (p[0]*e2[0]+p[1]*e2[1])/Math.sqrt(l2)]);
+  let bestAng=0, bestK=-Infinity;
+  for (let a=0;a<180;a++){
+    const ang=a*Math.PI/180;
+    let k1=0,k2=0,v1=0,v2=0;
+    whit.forEach(p=>{ const u=p[0]*Math.cos(ang)+p[1]*Math.sin(ang); const v=-p[0]*Math.sin(ang)+p[1]*Math.cos(ang); v1+=u*u/N; v2+=v*v/N; k1+=u*u*u*u/N; k2+=v*v*v*v/N; });
+    const ku=k1/(v1*v1)-3, kv=k2/(v2*v2)-3;
+    const score=Math.abs(ku)+Math.abs(kv);
+    if (score>bestK) { bestK=score; bestAng=ang; }
+  }
+  const y = whit.map(p=>[p[0]*Math.cos(bestAng)+p[1]*Math.sin(bestAng), -p[0]*Math.sin(bestAng)+p[1]*Math.cos(bestAng)]);
+  plot(ctx, y.map(p=>p[0]), padL+2*gw+28, padT, gw, gh/2-8, "#64ffda", "ŝ₁ (ICA out)");
+  plot(ctx, y.map(p=>p[1]), padL+2*gw+28, padT+gh/2+8, gw, gh/2-8, "#d4a053", "ŝ₂ (ICA out)");
+}
+
+/* ==================== MP ==================== */
+const MP_SIGS = [
+  { n:"chirp", f:(n,N)=>Math.sin(2*Math.PI*(4+20*n/N)*n/N) },
+  { n:"burst", f:(n,N)=>(n>N*0.4 && n<N*0.55 ? Math.sin(2*Math.PI*15*n/N) : 0) + (n>N*0.7 ? 0.6*Math.sin(2*Math.PI*6*n/N) : 0) },
+  { n:"clicks",f:(n,N)=>(n%(N/6) < 3 ? 1 : 0) }
+];
+let mpIdx=0;
+function drawMP() {
+  const c=document.getElementById('cv-mp'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  mpIdx=+document.getElementById('mp-s').value;
+  document.getElementById('mp-s-v').textContent=MP_SIGS[mpIdx].n;
+  const nAt=+document.getElementById('mp-n').value;
+  document.getElementById('mp-n-v').textContent=nAt;
+  const N=256;
+  const x=Array.from({length:N},(_,n)=>MP_SIGS[mpIdx].f(n,N));
+  // dictionary: gabor atoms at positions × freqs × widths
+  const atoms=[];
+  const widths=[8,16,32];
+  const pos=Array.from({length:16},(_,i)=>Math.round(i*N/16));
+  const freqs=Array.from({length:12},(_,i)=>i);
+  for (const wd of widths) for (const po of pos) for (const fr of freqs) {
+    const a=new Array(N).fill(0);
+    let norm=0;
+    for (let n=0;n<N;n++){ const g=Math.exp(-((n-po)**2)/(2*wd*wd)); a[n]=g*Math.cos(2*Math.PI*fr*n/N); norm+=a[n]*a[n]; }
+    norm=Math.sqrt(norm)||1;
+    atoms.push(a.map(v=>v/norm));
+  }
+  let r = x.slice();
+  const chosen=[];
+  const resEnergy=[];
+  for (let i=0;i<nAt;i++){
+    let bi=0, bc=0;
+    for (let j=0;j<atoms.length;j++){
+      let s=0; for (let n=0;n<N;n++) s+=atoms[j][n]*r[n];
+      if (Math.abs(s)>Math.abs(bc)) { bc=s; bi=j; }
+    }
+    for (let n=0;n<N;n++) r[n] -= bc*atoms[bi][n];
+    chosen.push([bi, bc]);
+    let e=0; for (let n=0;n<N;n++) e+=r[n]*r[n]; resEnergy.push(e);
+  }
+  const x_hat = new Array(N).fill(0);
+  chosen.forEach(([bi,bc]) => { for (let n=0;n<N;n++) x_hat[n] += bc*atoms[bi][n]; });
+  const h1=(h-70)/3;
+  plot(ctx, x, 30, 20, w-50, h1, "#60a5fa", "signal x");
+  plot(ctx, x_hat, 30, 30+h1, w-50, h1, "#64ffda", `x̂ (${nAt} atoms)`);
+  plot(ctx, r, 30, 40+2*h1, w-50, h1, "#ff6b9d", "residual");
+  document.getElementById('mp-res').innerHTML = resEnergy.map((e,i) => `step ${i+1}: ‖r‖² = ${e.toFixed(3)}`).slice(0, 20).join('<br>');
+}
+
+/* ==================== CQT ==================== */
+const CQT_SIGS = [
+  { n:"C major triad",  notes:[261.63, 329.63, 392.00] },
+  { n:"A minor triad",  notes:[220.00, 261.63, 329.63] },
+  { n:"octaves C",      notes:[130.81, 261.63, 523.25, 1046.50] },
+  { n:"whistle glide",  notes:[500, 600, 700] }
+];
+let cqtIdx=0;
+function renderCQTPresets(){ document.getElementById('cqt-presets').innerHTML=CQT_SIGS.map((s,i)=>`<button class="preset-btn ${i===0?'active':''}" onclick="pickCQT(${i},event)">${s.n}</button>`).join(''); }
+function pickCQT(i,ev){ cqtIdx=i; document.querySelectorAll('#cqt-presets .preset-btn').forEach(b=>b.classList.remove('active')); ev.currentTarget.classList.add('active'); drawCQT(); }
+function drawCQT() {
+  const c=document.getElementById('cv-cqt'); fit(c);
+  const ctx=c.getContext('2d'), w=c.width, h=c.height;
+  ctx.clearRect(0,0,w,h);
+  const B=+document.getElementById('cq-b').value, Q=+document.getElementById('cq-q').value/10;
+  document.getElementById('cq-b-v').textContent=B;
+  document.getElementById('cq-q-v').textContent=Q.toFixed(1);
+  const sr=8000, N=2048;
+  const notes = CQT_SIGS[cqtIdx].notes;
+  const x = Array.from({length:N},(_,n)=>{ let v=0; notes.forEach(f => v += Math.sin(2*Math.PI*f*n/sr)); return v/notes.length; });
+  // linear DFT
+  const X=fftMag(x);
+  // CQT: f_k = f0 * 2^(k/B)
+  const f0=80, fmax=2000;
+  const K = Math.floor(B * Math.log2(fmax/f0));
+  const cqt=new Array(K).fill(0);
+  for (let k=0;k<K;k++){
+    const fk = f0 * Math.pow(2, k/B);
+    const lenK = Math.min(N, Math.round(Q*sr/fk));
+    let re=0, im=0;
+    for (let n=0;n<lenK;n++){ const w=0.5-0.5*Math.cos(2*Math.PI*n/lenK); re += w*x[n]*Math.cos(2*Math.PI*fk*n/sr); im -= w*x[n]*Math.sin(2*Math.PI*fk*n/sr); }
+    cqt[k]=Math.sqrt(re*re+im*im)/Math.sqrt(lenK);
+  }
+  const padL=50, padR=20, gh=(h-80)/3;
+  plot(ctx, x.slice(0,400), padL, 20, w-padL-padR, gh, "#60a5fa", "x[n]");
+  bars(ctx, X.slice(0, 400), padL, 30+gh, w-padL-padR, gh, "#d4a053", "|X[k]| linear DFT");
+  bars(ctx, cqt, padL, 40+2*gh, w-padL-padR, gh, "#64ffda", `CQT (${B} bins/oct), f₀=${f0} Hz → ${fmax} Hz`);
+}
+
+/* ==================== init ==================== */
+renderDCTPresets(); renderSTFTPresets(); renderWVPresets(); renderMelPresets(); renderPCAPresets(); renderCQTPresets();
+setTimeout(() => { drawSignal(); drawDFT(); drawDCT(); drawSTFT(); drawWavelet(); drawMel(); drawSVD(); drawPCA(); drawNMF(); drawICA(); drawMP(); drawCQT(); }, 50);
+window.addEventListener('resize', () => { const active = document.querySelector('.tab-content.active').id.replace('tab-',''); drawAll(active); });
+</script>
+</body>
+</html>
